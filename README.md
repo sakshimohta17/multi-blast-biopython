@@ -37,9 +37,6 @@ This Google Colab notebook takes a DNA sequence from a FASTA file and runs **5 t
 | `score` | Alignment score of the best-scoring segment |
 | `identity_%` | Percent identical positions in that segment |
 
-<!-- Add a screenshot of your results table here -->
-![Example results table](images/example_output.png)
-
 ## How to run
 
 1. Open `BLAST_py.ipynb` in Google Colab.
