@@ -1,31 +1,81 @@
-# TechMedBuddy
+# Multi-BLAST: Run 5 BLAST Searches from One FASTA File
 
-The Basic Local Alignment Search Tool (BLAST) finds regions of local similarity between a query sequence and database records. It helps researchers identify unknown 
-genes, classify organisms, and infer evolutionary relationships. 
-<br>
-BLASTn: Compares a nucleotide query (DNA/RNA) to a sequence database. 
-<br>
-BLASTp: Compares a protein (amino acid query) to a protein database. 
-<br>
-BLASTx: Translates a nucleotide query in six reading frames and compares it to a protein database. 
-<br>
-tBLASTn: Compares a protein query to a nucleotide database translated in six reading frames. 
-<br>
+**TechMedBuddy biomedical data analysis training project (April–May 2025) · Sakshi Mohta**
 
-This script provides a comprehensive tool for performing various types of sequence similarity searches (BLAST) directly from a Google Colab notebook. It leverages the Biopython library to interact with NCBI's BLAST web services.
-<br>
+This Google Colab notebook takes a DNA sequence from a FASTA file and runs **5 types of BLAST search** against NCBI's databases in one pass. It uses Biopython, then collects the top hits from every search into one table and exports it as a CSV.
 
-The overall workflow is:
-<br>
-Setup: Installs Biopython and imports necessary modules.
-<br>
-BLAST Functionality: Defines a reusable function (run_blast) to abstract away the details of sending a query to NCBI, retrieving results, and parsing the complex XML output into Python objects.
-<br>
-User Input: Prompts the user to upload a FASTA file containing their DNA sequence of interest.
-<br>
-Sequence Extraction: Reads the uploaded FASTA file to extract the primary DNA sequence.
-<br>
-Multi-faceted BLAST: Executes five different types of BLAST searches (blastn, blastx, blastp, tblastn, tblastx) using the input DNA sequence (and its protein translation where appropriate) against the nr (non-redundant) NCBI database. This covers comparisons between DNA and DNA, translated DNA and protein, protein and protein, and various combinations of translated nucleotide databases.
-<br>
-<br>
-It automates a full suite of common BLAST analyses on a user-provided sequence, preparing the results for further analysis in the notebook.
+**Why:** finding out what an unknown sequence is often means running several BLAST searches by hand on the NCBI website, one search type at a time. This notebook runs all 5 from a single upload and puts the results side by side.
+
+---
+
+## What it does
+
+1. **Upload** a FASTA file. The notebook reads the first sequence in it.
+2. **Translate** the DNA to protein for the protein-query searches.
+3. **Run** 5 BLAST searches through NCBI's web service with a reusable `run_blast()` function. You can set the E-value cutoff, number of hits, organism filter, word size, scoring matrix and gap costs.
+4. **Summarize** the best-scoring match for each hit in a pandas table, show the top 5 hits per search, and download everything as `blast_results.csv`.
+
+| Search | Query | Database | What it answers |
+|---|---|---|---|
+| **blastn** | DNA | nt (nucleotide) | Which known genes or genomes match this DNA? |
+| **blastx** | DNA, translated in 6 frames | nr (protein) | What protein could this DNA encode? |
+| **blastp** | Protein | nr (protein) | Which known proteins is it similar to? |
+| **tblastn** | Protein | nt, translated in 6 frames | Where might this protein be encoded in other genomes? |
+| **tblastx** | DNA, translated in 6 frames | nt, translated in 6 frames | Are there distant protein-level matches between DNA sequences? |
+
+### Output
+
+`blast_results.csv` has one row per hit:
+
+| Column | Meaning |
+|---|---|
+| `program` | Which BLAST search found the hit |
+| `hit` | Description of the matching database record (first 100 characters) |
+| `accession` | NCBI accession number |
+| `length` | Length of the matching sequence |
+| `e_value` | Expected number of chance matches (lower is better) |
+| `score` | Alignment score of the best-scoring segment |
+| `identity_%` | Percent identical positions in that segment |
+
+<!-- Add a screenshot of your results table here -->
+![Example results table](images/example_output.png)
+
+## How to run
+
+1. Open `BLAST_py.ipynb` in Google Colab.
+2. Run the setup cell. It installs Biopython:
+   ```bash
+   pip install biopython
+   ```
+3. Upload a FASTA file when prompted. A short test sequence is in `examples/sample.fasta`.
+4. Run the remaining cells. Each search runs on NCBI's servers and can take several minutes.
+
+## Tips and limitations
+
+- **Use short sequences** (a single gene or coding region, roughly under 5,000 bp). Web BLAST is slow for long sequences, and tblastx on a long query against nt can take a very long time or time out.
+- **Protein query:** the notebook translates reading frame 1 up to the first stop codon. That works for a coding sequence that starts at its start codon. For genomic DNA it can give a very short protein, so upload a coding sequence or use the longest open reading frame instead.
+- **One hit, one segment:** the table keeps only the best-scoring segment for each hit.
+- NCBI asks users not to send many web BLAST requests at once, so run searches one at a time.
+
+## Repository structure
+
+```
+TechMedBuddy/
+├── BLAST_py.ipynb        # main Colab notebook
+├── examples/
+│   └── sample.fasta      # short test sequence
+├── images/
+│   └── example_output.png
+├── requirements.txt
+└── README.md
+```
+
+## Tools
+
+Python · Biopython (`Bio.SeqIO`, `Bio.Seq`, `Bio.Blast.NCBIWWW`, `Bio.Blast.NCBIXML`) · pandas · NCBI BLAST · Google Colab
+
+## Possible next steps
+
+- Find the longest open reading frame automatically for the protein searches
+- Filter hits by E-value and percent identity
+- Support FASTA files with multiple sequences
